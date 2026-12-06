@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Оценка риска диабета</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="app-name">
+        <span class="app-mark" aria-hidden="true">+</span>
+        <span>Оценка риска диабета</span>
+      </div>
+      <nav aria-label="Разделы приложения">
+        <a href="#assessment">Оценка</a>
+        <a href="#history">История</a>
+        <a href="/docs" id="api-docs" hidden>Swagger UI</a>
+      </nav>
+      <span id="service-status" class="service-status" role="status">Проверка сервиса</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section id="assessment" aria-labelledby="assessment-title">
+      <div class="section-intro">
+        <div>
+          <h1 id="assessment-title">Оценка риска диабета</h1>
+          <p>Учебное приложение. Используйте вымышленные данные.</p>
+        </div>
+        <button class="button secondary" id="sample" type="button">Подставить пример</button>
+      </div>
+
+      <div class="assessment-layout">
+        <section class="panel form-panel" aria-labelledby="form-title">
+          <h2 id="form-title">Данные обследования</h2>
+          <form id="assessment-form">
+            <fieldset>
+              <legend>Основные сведения</legend>
+              <div class="field-grid">
+                <label for="age">Возраст, лет <input id="age" name="age" type="number" step="any" min="1" max="120" required></label>
+                <label for="gender">Пол
+                  <select id="gender" name="gender" required>
+                    <option value="">Выберите</option><option value="Female">Женский</option>
+                    <option value="Male">Мужской</option><option value="Other">Другое</option>
+                  </select>
+                </label>
+                <label for="bmi">ИМТ, кг/м² <input id="bmi" name="bmi" type="number" step="any" min="10" max="70" required></label>
+                <label for="smoking_history">Курение
+                  <select id="smoking_history" name="smoking_history" required>
+                    <option value="No Info">Нет сведений</option><option value="never">Никогда</option>
+                    <option value="current">Курит сейчас</option><option value="former">Курил раньше</option>
+                    <option value="not current">Сейчас не курит</option><option value="ever">Курил, статус не уточнён</option>
+                  </select>
+                </label>
+              </div>
+              <div class="checklist">
+                <label><input id="hypertension" name="hypertension" type="checkbox"> Гипертония</label>
+                <label><input id="heart_disease" name="heart_disease" type="checkbox"> Болезни сердца</label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Лабораторные показатели</legend>
+              <div class="field-grid">
+                <label for="HbA1c_level">Гликированный гемоглобин HbA1c, % <input id="HbA1c_level" name="HbA1c_level" type="number" step="any" min="3" max="15" required></label>
+                <label for="blood_glucose_level">Глюкоза, мг/дл <input id="blood_glucose_level" name="blood_glucose_level" type="number" step="1" min="50" max="400" required></label>
+              </div>
+              <label class="fasting-option"><input name="glucose_fasting" type="checkbox"> Глюкоза плазмы измерена натощак</label>
+            </fieldset>
+            <label class="note-label" for="note">Комментарий <span>необязательно</span>
+              <textarea id="note" name="note" rows="2" maxlength="120" placeholder="Краткая заметка без персональных данных"></textarea>
+            </label>
+            <p id="form-message" class="message" role="alert" hidden></p>
+            <div class="form-actions">
+              <button class="button primary" type="submit" id="calculate">Рассчитать и сохранить</button>
+              <button class="button text-button" type="reset">Сбросить поля</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel result-panel" id="result" aria-labelledby="result-title">
+          <div class="panel-heading">
+            <h2 id="result-title" tabindex="-1">Результат</h2>
+            <span id="result-reference" class="record-reference" hidden></span>
+          </div>
+          <div id="result-empty" class="result-empty">
+            <div class="empty-graphic" aria-hidden="true"><span></span><span></span><span></span></div>
+            <p>Заполните форму и нажмите «Рассчитать и сохранить».</p>
+            <p>Здесь появятся оценка модели и графики показателей.</p>
+          </div>
+          <div id="result-body" hidden>
+            <div class="score" aria-live="polite">
+              <span id="score-label"></span>
+              <strong id="score-value"></strong>
+              <span id="risk-label" class="risk-label"></span>
+              <progress id="score-progress" max="1" aria-label="Оценка риска"></progress>
+              <p id="score-threshold" class="hint" hidden></p>
+            </div>
+            <div class="indicators">
+              <h3>Лабораторные показатели</h3>
+              <div class="indicator">
+                <div class="indicator-head"><span>HbA1c</span><output id="hba1c-value"></output></div>
+                <div class="chart" aria-hidden="true">
+                  <span class="chart-fill" id="hba1c-fill"></span>
+                  <span class="marker marker-first" style="--position:38%"></span>
+                  <span class="marker marker-second" style="--position:43.3333%"></span>
+                </div>
+                <p class="chart-key"><span class="key-first">5,7 %</span><span class="key-second">6,5 %</span></p>
+              </div>
+              <div class="indicator">
+                <div class="indicator-head"><span>Глюкоза</span><output id="glucose-value"></output></div>
+                <div class="chart" id="glucose-chart" aria-hidden="true">
+                  <span class="chart-fill" id="glucose-fill"></span>
+                  <span class="marker marker-first glucose-marker" style="--position:25%" hidden></span>
+                  <span class="marker marker-second glucose-marker" style="--position:31.5%" hidden></span>
+                </div>
+                <p id="glucose-legend" class="chart-key" hidden><span class="key-first">100 мг/дл</span><span class="key-second">126 мг/дл</span></p>
+              </div>
+              <p id="glucose-context" class="hint"></p>
+              <p class="hint">Ориентиры для взрослых вне беременности. <a href="https://www.niddk.nih.gov/health-information/diabetes/overview/tests-diagnosis" target="_blank" rel="noopener noreferrer">Источник NIDDK</a>.</p>
+              <div class="result-actions">
+                <a class="button secondary compact" id="download-charts" download>Скачать графики в PNG</a>
+              </div>
+            </div>
+            <details id="saved-values">
+              <summary>Сохранённые данные обследования</summary>
+              <dl id="record-data"></dl>
+            </details>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="history" class="panel history-panel" aria-labelledby="history-title">
+      <div class="panel-heading">
+        <h2 id="history-title">История обследований</h2>
+        <button class="button secondary compact" id="refresh" type="button">Обновить</button>
+      </div>
+      <p id="history-message" class="message" role="status" hidden></p>
+      <p id="history-empty" class="history-empty">Загрузка истории…</p>
+      <div id="history-table" class="table-wrap" hidden>
+        <table role="table" aria-label="Сохранённые обследования">
+          <thead role="rowgroup"><tr role="row"><th scope="col">Запись</th><th scope="col">Дата и время</th><th scope="col">Возраст</th><th scope="col">Оценка</th><th scope="col">Категория</th><th scope="col"><span class="sr-only">Действия</span></th></tr></thead>
+          <tbody id="history-rows" role="rowgroup"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pagination" hidden>
+        <button class="button secondary compact" id="previous" type="button">Назад</button>
+        <span id="page-label"></span>
+        <button class="button secondary compact" id="next" type="button">Далее</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <h2 id="delete-title">Удалить запись?</h2>
+    <p id="delete-description"></p>
+    <form method="dialog" class="form-actions">
+      <button class="button secondary" value="cancel" autofocus>Отмена</button>
+      <button class="button danger" value="delete">Удалить</button>
+    </form>
+  </dialog>
+</body>
+</html>
